@@ -10,14 +10,12 @@
   align-content: start;
   gap: 6px;
   padding: 18px;
-  border-radius: $radius-md;
   background: var(--surface-raised);
   border: 1px solid var(--line);
 }
 
 .title {
-  font-family: $font-display;
-  font-weight: 600;
+  font-weight: 700;
   font-size: $text-xl;
   line-height: 1.2;
 }

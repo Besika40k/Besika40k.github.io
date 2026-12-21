@@ -4,16 +4,14 @@ export const strings = {
   info: { en: 'Info', ka: 'ინფო' },
   contact: { en: 'Contact', ka: 'კონტაქტი' },
   language: { en: 'Language', ka: 'ენა' },
-  themeToDark: { en: 'Switch to dark theme', ka: 'მუქ თემაზე გადართვა' },
-  themeToLight: { en: 'Switch to light theme', ka: 'ღია თემაზე გადართვა' },
   localTime: { en: 'Local time in Kutaisi', ka: 'ადგილობრივი დრო ქუთაისში' },
   pinned: { en: 'Pinned', ka: 'მიმაგრებული' },
   stack: { en: 'Tools I work with', ka: 'ტექნოლოგიები, რომლებითაც ვმუშაობ' },
 
   gameLabel: { en: 'Mini-game', ka: 'მინი-თამაში' },
   gameHelp: {
-    en: 'Serpent runner. Press Space, the up arrow or tap to jump over the runestones.',
-    ka: 'მორბენალი გველი. რუნული ქვების გადასახტომად დააჭირე Space-ს, ზედა ისარს ან შეეხე ეკრანს.',
+    en: 'Serpent runner. Press Space, the up arrow or tap to jump over the asteroids.',
+    ka: 'მორბენალი გველი. ასტეროიდების გადასახტომად დააჭირე Space-ს, ზედა ისარს ან შეეხე ეკრანს.',
   },
   gameStart: { en: 'Space or tap to start', ka: 'დასაწყებად დააჭირე Space-ს ან შეეხე' },
   gameOver: { en: 'Ragnarök', ka: 'რაგნარიოკი' },

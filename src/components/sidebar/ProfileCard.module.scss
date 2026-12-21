@@ -1,9 +1,10 @@
 .card {
   @include card;
+  @include corner-ticks;
   display: flex;
   flex-direction: column;
   gap: 20px;
-  padding: 16px 18px 22px;
+  padding: 22px 18px;
 
   // Shorter laptop screens: tighten so the whole column fits without scrolling.
   @media (min-width: $bp-wide) and (max-height: 860px) {
@@ -15,7 +16,7 @@
     }
 
     .name {
-      font-size: $text-3xl * 0.85;
+      font-size: 1.75rem;
     }
 
     .bio {
@@ -28,11 +29,16 @@
   }
 }
 
-// Stacked layout: keep the profile short so the content starts within the first screen.
+// Stacked layout: a short card whose top is a window onto the planet (see AsciiScene).
 .card {
   @include stacked {
+    background: linear-gradient(transparent 130px, rgb(8 13 20 / 94%) 185px);
     gap: 14px;
     padding-bottom: 18px;
+
+    .head {
+      min-height: 145px;
+    }
 
     .avatar {
       width: 84px;
@@ -63,15 +69,14 @@ $reveal-ease: cubic-bezier(0.65, 0, 0.35, 1);
   overflow: hidden;
   width: 120px;
   aspect-ratio: 1;
-  border-radius: $radius-md;
-  background: var(--slate);
+  border: 1px solid var(--line);
+  background: var(--space);
   display: grid;
   place-items: center;
 }
 
 .avatarArt {
-  width: 74%;
-  color: var(--ice);
+  width: 92%;
   transition:
     transform 0.6s $reveal-ease,
     opacity 0.45s ease;
@@ -120,17 +125,16 @@ $reveal-ease: cubic-bezier(0.65, 0, 0.35, 1);
   }
 }
 
-// Sits after EN/KA; the lang group's button styles apply, this only centres the icon.
-.theme {
-  display: grid;
-  place-items: center;
-  margin-left: 4px;
-}
-
 .clock {
   font-size: $text-sm;
   font-variant-numeric: tabular-nums;
   color: var(--ink);
+
+  // The planet passes behind it here.
+  @include stacked {
+    padding: 0 1ch;
+    background: var(--space);
+  }
 }
 
 .identity {
@@ -139,11 +143,10 @@ $reveal-ease: cubic-bezier(0.65, 0, 0.35, 1);
 }
 
 .name {
-  font-family: $font-display;
-  font-weight: 600;
-  font-size: $text-3xl;
-  line-height: 1.05;
-  letter-spacing: -0.005em;
+  font-weight: 700;
+  font-size: 2rem;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
 
   :lang(ka) & {
     font-size: $text-2xl;
@@ -152,22 +155,21 @@ $reveal-ease: cubic-bezier(0.65, 0, 0.35, 1);
 }
 
 .handle {
+  @include frame-title;
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 10px;
-  font-size: $text-sm;
-  color: var(--ink-muted);
+  gap: 1ch;
+  color: var(--ink);
 }
 
 .runes {
   font-family: $font-runic;
   letter-spacing: 0.08em;
-  color: var(--icon);
+  color: var(--link);
 }
 
 .location {
-  flex-basis: 100%;
+  font-size: $text-sm;
+  color: var(--ink-muted);
 }
 
 .body {
@@ -175,9 +177,9 @@ $reveal-ease: cubic-bezier(0.65, 0, 0.35, 1);
 }
 
 .bio {
-  font-size: $text-lg;
-  line-height: 1.5;
-  max-width: 38ch;
+  font-size: $text-md;
+  line-height: 1.6;
+  max-width: 46ch;
   text-wrap: pretty;
 
   :lang(ka) & {
@@ -238,7 +240,6 @@ $reveal-ease: cubic-bezier(0.65, 0, 0.35, 1);
   place-items: center;
   width: 32px;
   height: 32px;
-  border-radius: $radius-pill;
   color: var(--ink-muted);
   background: var(--surface-sunken);
 
@@ -250,12 +251,13 @@ $reveal-ease: cubic-bezier(0.65, 0, 0.35, 1);
 .cv {
   @include pill;
   justify-self: start;
-  background: var(--inverse-bg);
-  color: var(--inverse-fg);
+  background: transparent;
+  border-color: var(--ember);
+  color: var(--ink);
   text-decoration: none;
 
   &:hover {
-    color: var(--ice);
-    background: var(--slate);
+    border-color: var(--ember);
+    background: var(--surface-sunken);
   }
 }

@@ -1,8 +1,10 @@
-// A small endless runner in the spirit of Chrome's offline dino game:
-// a serpent slithers along the ground and jumps runestones (and, later, ravens).
-// Framework-free; the React wrapper only mounts it and passes labels.
+// A small endless runner in the spirit of Chrome's offline dino game: Jörmungandr
+// slithers along a dust lane, jumping asteroids and (later) dodging comets.
+// Shapes are painted small and out of sight, then every cell of that picture becomes
+// one character. Framework-free; the React wrapper only mounts it and passes labels.
 
-import { subscribeToTheme } from '@/lib/theme';
+import { RAMP } from '@/scene/glyphAtlas';
+import { hash } from '@/scene/noise';
 
 export interface RunnerLabels {
   start: string;
@@ -11,7 +13,7 @@ export interface RunnerLabels {
   best: string;
 }
 
-const RUNES = 'ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ';
+const FONT = '"JetBrains Mono Variable", "Noto Sans Georgian Variable", monospace';
 const BEST_KEY = 'serpent-runner-best';
 
 // Physics, in CSS pixels and seconds.
@@ -21,16 +23,28 @@ const RELEASE_VELOCITY = 260; // letting go early cuts the jump short
 const START_SPEED = 320;
 const MAX_SPEED = 720;
 const ACCELERATION = 7;
-const RAVENS_FROM_SCORE = 350;
+const COMETS_FROM_SCORE = 350;
 
 const BODY_SEGMENTS = 16;
 const SEGMENT_SPACING = 3.4;
 const BODY_RADIUS = 6.2;
 const TAIL_RADIUS = 1.6;
 
-type Stone = { kind: 'stone'; x: number; w: number; h: number; rune: string };
-type Raven = { kind: 'raven'; x: number; w: number; h: number; altitude: number };
-type Obstacle = Stone | Raven;
+// Character grid, in CSS pixels, and how finely the picture under it is sampled.
+const CELL_W = 4;
+const CELL_H = 6;
+const SAMPLES = 3;
+
+const BODY = '#5f9694';
+const BODY_LIT = '#d5ebe9';
+const SADDLE = '#33605f';
+const ROCK = ['#e2b9a4', '#a0705f', '#3f2a28']; // lit side to night side
+const COMET = '#ffe2b0';
+const COMET_TAIL = '230 126 34';
+
+type Asteroid = { kind: 'asteroid'; x: number; w: number; h: number; seed: number };
+type Comet = { kind: 'comet'; x: number; w: number; h: number; altitude: number };
+type Obstacle = Asteroid | Comet;
 type State = 'idle' | 'running' | 'over';
 
 const readBest = () => {
@@ -58,6 +72,9 @@ const isInteractive = (target: EventTarget | null) =>
 
 export function createSerpentRunner(canvas: HTMLCanvasElement, initialLabels: RunnerLabels) {
   const ctx = canvas.getContext('2d')!;
+  // The hidden picture the characters are made from.
+  const picture = document.createElement('canvas');
+  const pic = picture.getContext('2d', { willReadFrequently: true })!;
   let labels = initialLabels;
 
   let width = 0;
@@ -69,7 +86,6 @@ export function createSerpentRunner(canvas: HTMLCanvasElement, initialLabels: Ru
   let nextSpawn = 0;
   let distance = 0;
   let obstacles: Obstacle[] = [];
-  let pebbles: { x: number; y: number; w: number }[] = [];
   let phase = 0;
   let frame = 0;
   let last = 0;
@@ -88,26 +104,18 @@ export function createSerpentRunner(canvas: HTMLCanvasElement, initialLabels: Ru
   const radius = (i: number) =>
     TAIL_RADIUS + (BODY_RADIUS - TAIL_RADIUS) * (1 - (i / (BODY_SEGMENTS - 1)) ** 1.5);
 
-  const groundY = () => height - 26;
+  // Kept on a row boundary, so the serpent sits right on the dust.
+  const groundY = () => Math.floor((height - 22) / CELL_H) * CELL_H;
 
   const colours = () => {
     const css = getComputedStyle(canvas);
     const get = (name: string) => css.getPropertyValue(name).trim();
     return {
-      serpent: get('--ink'),
-      stone: get('--slate'),
-      rune: get('--surface'),
-      ground: get('--line'),
+      title: get('--ink'),
+      dust: get('--scroll-thumb'),
       text: get('--ink-muted'),
       eye: get('--ember'),
     };
-  };
-
-  const seedPebbles = () => {
-    pebbles = [];
-    for (let x = random(10, 40); x < width; x += random(20, 60)) {
-      pebbles.push({ x, y: random(5, 14), w: random(1.5, 4) });
-    }
   };
 
   // ── State changes
@@ -154,23 +162,17 @@ export function createSerpentRunner(canvas: HTMLCanvasElement, initialLabels: Ru
 
   // ── Simulation
   const spawn = () => {
-    const ravensAllowed = score >= RAVENS_FROM_SCORE;
-    if (ravensAllowed && Math.random() < 0.3) {
+    const cometsAllowed = score >= COMETS_FROM_SCORE;
+    if (cometsAllowed && Math.random() < 0.3) {
       const altitude = [8, 36, 74][Math.floor(Math.random() * 3)];
-      obstacles.push({ kind: 'raven', x: width + 20, w: 28, h: 14, altitude });
+      obstacles.push({ kind: 'comet', x: width + 20, w: 28, h: 14, altitude });
     } else {
       const count = Math.random() < 0.25 ? 2 : 1;
       let x = width + 10;
       for (let i = 0; i < count; i++) {
-        const w = random(15, 24);
-        obstacles.push({
-          kind: 'stone',
-          x,
-          w,
-          h: random(24, count > 1 ? 38 : 46),
-          rune: RUNES[Math.floor(Math.random() * RUNES.length)],
-        });
-        x += w + 5;
+        const size = random(24, count > 1 ? 28 : 38);
+        obstacles.push({ kind: 'asteroid', x, w: size, h: size, seed: Math.random() * 100 });
+        x += size + 4;
       }
     }
     nextSpawn = distance + speed * random(0.85, 1.6) + 140;
@@ -188,8 +190,14 @@ export function createSerpentRunner(canvas: HTMLCanvasElement, initialLabels: Ru
   };
 
   const hits = (points: { x: number; y: number; r: number }[], o: Obstacle) => {
+    if (o.kind === 'asteroid') {
+      const reach = o.w / 2 - 2;
+      const x = o.x + o.w / 2;
+      const y = groundY() - o.h / 2;
+      return points.some((p) => Math.hypot(p.x - x, p.y - y) < reach + p.r);
+    }
     const inset = 2;
-    const top = o.kind === 'stone' ? groundY() - o.h : groundY() - o.altitude - o.h;
+    const top = groundY() - o.altitude - o.h;
     const rect = { l: o.x + inset, r: o.x + o.w - inset, t: top + inset, b: top + o.h - inset };
     return points.some((p) => {
       const cx = Math.max(rect.l, Math.min(p.x, rect.r));
@@ -227,105 +235,198 @@ export function createSerpentRunner(canvas: HTMLCanvasElement, initialLabels: Ru
     }
 
     for (const o of obstacles) o.x -= speed * dt;
-    obstacles = obstacles.filter((o) => o.x + o.w > -10);
+    obstacles = obstacles.filter((o) => o.x + o.w > -60);
     if (distance >= nextSpawn) spawn();
 
-    for (const p of pebbles) p.x -= speed * dt;
-    pebbles = pebbles.filter((p) => p.x + p.w > 0);
-    while (pebbles.length < width / 40) {
-      const lastX = pebbles.length ? pebbles[pebbles.length - 1].x : 0;
-      pebbles.push({ x: lastX + random(20, 60), y: random(5, 14), w: random(1.5, 4) });
-    }
-
     const points = bodyPoints();
-    // Only the front half collides: a trailing tail clipping a stone the head cleared feels unfair.
+    // Only the front half collides: a trailing tail clipping a rock the head cleared feels unfair.
     const snout = { x: points[0].x + 8, y: points[0].y, r: 3.5 };
     const sample = [snout, points[0], points[2], points[4], points[7]];
     if (obstacles.some((o) => hits(sample, o))) gameOver();
   };
 
   // ── Drawing
-  const drawSerpent = (c: ReturnType<typeof colours>) => {
+  const paintSerpent = () => {
     const points = bodyPoints();
-    // One continuous tapered stroke from tail to neck.
-    ctx.strokeStyle = c.serpent;
-    ctx.lineCap = 'round';
+    pic.lineCap = 'round';
+    // Tapered body from tail to neck, with dark saddles and a lit back.
     for (let i = points.length - 1; i > 0; i--) {
       const from = points[i];
       const to = points[i - 1];
-      ctx.lineWidth = from.r + to.r;
-      ctx.beginPath();
-      ctx.moveTo(from.x, from.y);
-      ctx.lineTo(to.x, to.y);
-      ctx.stroke();
+      const size = from.r + to.r;
+      pic.strokeStyle = i % 5 === 0 ? SADDLE : BODY;
+      pic.lineWidth = size * 1.15;
+      pic.beginPath();
+      pic.moveTo(from.x, from.y);
+      pic.lineTo(to.x, to.y);
+      pic.stroke();
+      if (i % 5 === 0) continue;
+      pic.strokeStyle = BODY_LIT;
+      pic.lineWidth = size * 0.4;
+      pic.beginPath();
+      pic.moveTo(from.x, from.y - size * 0.25);
+      pic.lineTo(to.x, to.y - size * 0.25);
+      pic.stroke();
     }
     // Wedge-shaped head with a pointed snout, tilted along the neck.
     const head = points[0];
     const neck = points[1];
-    ctx.save();
-    ctx.translate(head.x, head.y);
-    ctx.rotate(Math.atan2(head.y - neck.y, head.x - neck.x));
-    ctx.fillStyle = c.serpent;
-    ctx.beginPath();
-    ctx.moveTo(-4, -6.4);
-    ctx.quadraticCurveTo(8, -6.6, 14.5, 0.8);
-    ctx.quadraticCurveTo(7, 5.8, -4, 6.2);
-    ctx.closePath();
-    ctx.fill();
-    // Narrow slanted eye.
-    ctx.fillStyle = c.eye;
-    ctx.beginPath();
-    ctx.ellipse(4.6, -2, 2, 1, 0.25, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+    pic.save();
+    pic.translate(head.x, head.y);
+    pic.rotate(Math.atan2(head.y - neck.y, head.x - neck.x));
+    pic.fillStyle = BODY_LIT;
+    pic.beginPath();
+    pic.moveTo(-5, -7.6);
+    pic.quadraticCurveTo(9, -8, 17, 0.8);
+    pic.quadraticCurveTo(8, 6.6, -5, 6.6);
+    pic.closePath();
+    pic.fill();
+    pic.restore();
   };
 
-  const drawStone = (o: Stone, c: ReturnType<typeof colours>) => {
-    const top = groundY() - o.h;
-    const radius = o.w / 2;
-    ctx.fillStyle = c.stone;
-    ctx.beginPath();
-    ctx.moveTo(o.x, groundY());
-    ctx.lineTo(o.x, top + radius);
-    ctx.arc(o.x + radius, top + radius, radius, Math.PI, 0);
-    ctx.lineTo(o.x + o.w, groundY());
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = c.rune;
-    ctx.font = `${Math.round(o.w * 0.75)}px "Noto Sans Runic", serif`;
+  const paintAsteroid = (o: Asteroid) => {
+    const size = o.w / 2;
+    const x = o.x + size;
+    const y = groundY() - size;
+    const spin = o.seed - distance / 90; // rolls along
+    const light = pic.createRadialGradient(
+      x - size * 0.45,
+      y - size * 0.5,
+      size * 0.1,
+      x,
+      y,
+      size * 1.1,
+    );
+    ROCK.forEach((color, i) => light.addColorStop([0, 0.5, 1][i], color));
+    pic.fillStyle = light;
+    pic.beginPath();
+    for (let i = 0; i < 9; i++) {
+      const angle = spin + (i / 9) * Math.PI * 2;
+      const reach = size * (0.84 + 0.22 * hash(i, Math.floor(o.seed * 10)));
+      pic.lineTo(x + Math.cos(angle) * reach, y + Math.sin(angle) * reach);
+    }
+    pic.closePath();
+    pic.fill();
+    // Craters turn with the rock.
+    pic.fillStyle = ROCK[2];
+    for (const [turn, out, r] of [
+      [0.4, 0.45, 0.24],
+      [2.7, 0.5, 0.17],
+      [4.6, 0.35, 0.2],
+    ]) {
+      pic.beginPath();
+      pic.arc(
+        x + Math.cos(spin + turn) * size * out,
+        y + Math.sin(spin + turn) * size * out,
+        size * r,
+        0,
+        Math.PI * 2,
+      );
+      pic.fill();
+    }
+  };
+
+  const paintComet = (o: Comet) => {
+    const x = o.x + o.h / 2;
+    const y = groundY() - o.altitude - o.h / 2;
+    const end = o.x + o.w * 2;
+    const glow = pic.createLinearGradient(x, 0, end, 0);
+    glow.addColorStop(0, `rgb(${COMET_TAIL})`);
+    glow.addColorStop(1, `rgb(${COMET_TAIL} / 0%)`);
+    pic.fillStyle = glow;
+    pic.beginPath(); // the tail streams behind and flickers
+    pic.moveTo(x, y - o.h * 0.5);
+    pic.lineTo(end, y - 5 + Math.sin(phase * 2) * 2);
+    pic.lineTo(x, y + o.h * 0.5);
+    pic.fill();
+    pic.fillStyle = COMET;
+    pic.beginPath();
+    pic.arc(x, y, o.h / 2, 0, Math.PI * 2);
+    pic.fill();
+  };
+
+  const cellFont = `700 ${CELL_W / 0.6}px ${FONT}`;
+
+  /** Reads the hidden picture back and prints one character per cell. */
+  const printPicture = () => {
+    const { data, width: stride } = pic.getImageData(0, 0, picture.width, picture.height);
+    const columns = picture.width / SAMPLES;
+    const rows = picture.height / SAMPLES;
+    ctx.font = cellFont;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(o.rune, o.x + radius, top + o.h * 0.55);
+    for (let row = 0; row < rows; row++) {
+      for (let column = 0; column < columns; column++) {
+        let r = 0;
+        let g = 0;
+        let b = 0;
+        let a = 0;
+        for (let i = 0; i < SAMPLES * SAMPLES; i++) {
+          const y = row * SAMPLES + Math.floor(i / SAMPLES);
+          const at = (y * stride + column * SAMPLES + (i % SAMPLES)) * 4;
+          const alpha = data[at + 3];
+          r += data[at] * alpha;
+          g += data[at + 1] * alpha;
+          b += data[at + 2] * alpha;
+          a += alpha;
+        }
+        const coverage = a / (SAMPLES * SAMPLES * 255);
+        if (coverage < 0.12) continue;
+        r /= a;
+        g /= a;
+        b /= a;
+        const light = (Math.max(r, g, b) / 255) * coverage;
+        const x = column * CELL_W;
+        const y = row * CELL_H;
+        ctx.fillStyle = `rgb(${r | 0} ${g | 0} ${b | 0})`;
+        ctx.globalAlpha = coverage * 0.25;
+        ctx.fillRect(x, y, CELL_W, CELL_H);
+        ctx.globalAlpha = 1;
+        ctx.fillText(RAMP[Math.round(light * (RAMP.length - 1))], x + CELL_W / 2, y + CELL_H / 2);
+      }
+    }
   };
 
-  const drawRaven = (o: Raven, c: ReturnType<typeof colours>) => {
-    const y = groundY() - o.altitude - o.h / 2;
-    const wingsUp = Math.floor(phase / 3) % 2 === 0;
-    ctx.fillStyle = c.serpent;
-    ctx.beginPath();
-    ctx.ellipse(o.x + 14, y, 10, 3.6, -0.08, 0, Math.PI * 2); // body
-    ctx.fill();
-    ctx.beginPath(); // beak
-    ctx.moveTo(o.x + 2, y - 1.5);
-    ctx.lineTo(o.x - 3, y);
-    ctx.lineTo(o.x + 3, y + 1);
-    ctx.fill();
-    ctx.beginPath(); // wing
-    ctx.moveTo(o.x + 10, y);
-    ctx.lineTo(o.x + 20, wingsUp ? y - 11 : y + 11);
-    ctx.lineTo(o.x + 21, y);
-    ctx.fill();
-    ctx.beginPath(); // tail
-    ctx.moveTo(o.x + 23, y - 1);
-    ctx.lineTo(o.x + 29, y - 3);
-    ctx.lineTo(o.x + 29, y + 2);
-    ctx.fill();
+  const drawBackdrop = (c: ReturnType<typeof colours>) => {
+    ctx.font = `500 10px ${FONT}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = c.dust;
+    // Far stars slide past slowly.
+    for (let i = 0; i < width / 16; i++) {
+      const drift = distance * (0.03 + hash(i, 3) * 0.05);
+      const x = (((hash(i, 1) * width - drift) % width) + width) % width;
+      ctx.fillText(hash(i, 4) > 0.8 ? '+' : '·', x, 8 + hash(i, 2) * (groundY() - 30));
+    }
+    // The dust lane: a solid edge with grains thinning out below it.
+    const step = 6;
+    const first = Math.floor(distance / step);
+    for (let i = 0; i <= width / step + 1; i++) {
+      const x = i * step - (distance % step);
+      const grain = hash(first + i, 9);
+      ctx.fillText(grain > 0.85 ? '=' : '-', x, groundY() + 4);
+      if (grain < 0.3) ctx.fillText(grain < 0.12 ? ':' : '.', x, groundY() + 11);
+    }
+  };
+
+  const drawEye = (c: ReturnType<typeof colours>) => {
+    const [head, neck] = bodyPoints();
+    const tilt = Math.atan2(head.y - neck.y, head.x - neck.x);
+    const x = head.x + Math.cos(tilt) * 5 + Math.sin(tilt) * 2.5;
+    const y = head.y + Math.sin(tilt) * 5 - Math.cos(tilt) * 2.5;
+    ctx.fillStyle = c.eye;
+    ctx.fillRect(
+      Math.floor(x / CELL_W) * CELL_W,
+      Math.floor(y / CELL_H) * CELL_H + 1,
+      CELL_W,
+      CELL_H - 2,
+    );
   };
 
   const drawText = (c: ReturnType<typeof colours>) => {
     ctx.textBaseline = 'top';
     ctx.textAlign = 'right';
-    ctx.font = '500 12px "Schibsted Grotesk Variable", system-ui, sans-serif';
+    ctx.font = `500 12px ${FONT}`;
     ctx.fillStyle = c.text;
     ctx.fillText(`${labels.best} ${pad(best)}   ${pad(score)}`, width - 14, 12);
 
@@ -334,14 +435,14 @@ export function createSerpentRunner(canvas: HTMLCanvasElement, initialLabels: Ru
     ctx.textBaseline = 'middle';
     const mid = groundY() / 2 + 6;
     if (state === 'over') {
-      ctx.font = '600 20px "Grenze Variable", Georgia, serif';
-      ctx.fillStyle = c.serpent;
+      ctx.font = `600 20px ${FONT}`;
+      ctx.fillStyle = c.title;
       ctx.fillText(labels.over, width / 2, mid - 12);
-      ctx.font = '13px "Schibsted Grotesk Variable", system-ui, sans-serif';
+      ctx.font = `13px ${FONT}`;
       ctx.fillStyle = c.text;
       ctx.fillText(labels.retry, width / 2, mid + 12);
     } else {
-      ctx.font = '13px "Schibsted Grotesk Variable", system-ui, sans-serif';
+      ctx.font = `13px ${FONT}`;
       ctx.fillStyle = c.text;
       ctx.fillText(labels.start, width / 2, mid);
     }
@@ -352,15 +453,15 @@ export function createSerpentRunner(canvas: HTMLCanvasElement, initialLabels: Ru
     const c = colours();
     ctx.clearRect(0, 0, width, height);
 
-    ctx.fillStyle = c.ground;
-    ctx.fillRect(0, groundY(), width, 1);
-    for (const p of pebbles) ctx.fillRect(p.x, groundY() + p.y, p.w, 1);
-
+    drawBackdrop(c);
+    pic.clearRect(0, 0, picture.width / pic.getTransform().a, height + CELL_H);
     for (const o of obstacles) {
-      if (o.kind === 'stone') drawStone(o, c);
-      else drawRaven(o, c);
+      if (o.kind === 'asteroid') paintAsteroid(o);
+      else paintComet(o);
     }
-    drawSerpent(c);
+    paintSerpent();
+    printPicture();
+    drawEye(c);
     drawText(c);
   };
 
@@ -382,11 +483,11 @@ export function createSerpentRunner(canvas: HTMLCanvasElement, initialLabels: Ru
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    picture.width = Math.max(1, Math.ceil(width / CELL_W)) * SAMPLES;
+    picture.height = Math.max(1, Math.ceil(height / CELL_H)) * SAMPLES;
+    pic.setTransform(SAMPLES / CELL_W, 0, 0, SAMPLES / CELL_H, 0, 0);
     player.x = Math.min(72, width * 0.2);
-    if (state !== 'running') {
-      layBody();
-      seedPebbles();
-    }
+    if (state !== 'running') layBody();
     draw();
   };
   const resizeObserver = new ResizeObserver(resize);
@@ -416,24 +517,16 @@ export function createSerpentRunner(canvas: HTMLCanvasElement, initialLabels: Ru
   canvas.addEventListener('pointerdown', onPointerDown);
   window.addEventListener('pointerup', release);
 
-  // Colours come from CSS variables, so repaint idle frames when the theme flips.
-  const unsubscribeTheme = subscribeToTheme(() => {
-    if (state !== 'running') requestAnimationFrame(draw);
-  });
-
-  // Draw once the rune font is ready so the first stones aren't blank.
-  document.fonts?.load('16px "Noto Sans Runic"').then(draw, draw);
+  // Redraw once the real font is in.
+  document.fonts?.load(cellFont).then(draw, draw);
 
   return {
     setLabels(next: RunnerLabels) {
       labels = next;
       if (state !== 'running') draw();
     },
-    /** Redraw with current CSS colours (e.g. after a theme change). */
-    redraw: draw,
     destroy() {
       cancelAnimationFrame(frame);
-      unsubscribeTheme();
       resizeObserver.disconnect();
       visibility.disconnect();
       window.removeEventListener('keydown', onKeyDown);

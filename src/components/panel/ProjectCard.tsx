@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowUpRight, ChevronDown, Lock } from 'lucide-react';
+import { ArrowUpRight, Lock } from 'lucide-react';
 import type { Project } from '@/data/types';
 import { useI18n } from '@/i18n/context';
 import { projectCategories } from '@/data/projects';
@@ -100,8 +100,8 @@ export function ProjectCard({ project, open, onToggle }: ProjectCardProps) {
             aria-controls={detailsId}
             onClick={onToggle}
           >
+            <span aria-hidden="true">{open ? '[-]' : '[+]'}</span>
             {open ? t('hideDetails') : t('showDetails')}
-            <ChevronDown size={14} aria-hidden="true" />
           </button>
         )}
       </footer>

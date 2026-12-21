@@ -2,17 +2,22 @@ $icon-gap: 30px;
 
 .card {
   @include card;
-  overflow: hidden;
-  padding: 16px 0;
-  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  @include corner-ticks;
+  padding: 18px 0 14px;
 
   @media (min-width: $bp-wide) and (max-height: 860px) {
-    padding: 12px 0;
+    padding: 14px 0 10px;
   }
+}
 
-  @include stacked {
-    padding: 12px 0;
-  }
+.title {
+  @include frame-title;
+}
+
+.window {
+  overflow: hidden;
+  padding: 4px 0;
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
 }
 
 // Scrolls right to left at roughly 27px/s; stops while a logo is hovered.

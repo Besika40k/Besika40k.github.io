@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Suspense, lazy, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { projects } from '@/data/projects';
 import type { ProjectFilter } from '@/data/types';
@@ -12,6 +12,9 @@ import { TopBar, type SidebarView } from '@/components/sidebar/TopBar';
 import { slide } from '@/components/sidebar/slide';
 import { Panel } from '@/components/panel/Panel';
 import s from './App.module.scss';
+
+// Decorative, so it loads after the page itself.
+const AsciiScene = lazy(() => import('@/scene/AsciiScene'));
 
 // Variant labels the cards inherit from their view container.
 const viewStates = { initial: 'initial', animate: 'animate', exit: 'exit' } as const;
@@ -35,6 +38,9 @@ export default function App() {
     // Interface animations play even when the OS asks for reduced motion (owner's choice,
     // matching jkane.co). Only the automatic avatar spin and smooth scrolling honour it.
     <MotionConfig reducedMotion="never">
+      <Suspense>
+        <AsciiScene />
+      </Suspense>
       <div className={s.app}>
         <aside className={s.sidebar}>
           <TopBar view={view} onViewChange={setView} />

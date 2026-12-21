@@ -2,6 +2,7 @@ $toggle-ease: cubic-bezier(0.34, 0, 0.36, 1);
 
 .bar {
   @include card;
+  @include corner-ticks;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -25,12 +26,12 @@ $toggle-ease: cubic-bezier(0.34, 0, 0.36, 1);
   isolation: isolate;
   overflow: hidden;
   gap: 8px;
-  padding: 0 7px 0 14px;
+  padding: 0 10px 0 12px;
 
   // The sliding highlight provides the ember fill, not the button itself.
   &[aria-pressed='true'] {
-    background: var(--surface-sunken);
-    color: var(--abyss);
+    background: var(--surface-raised);
+    color: var(--space);
   }
 }
 
@@ -38,7 +39,6 @@ $toggle-ease: cubic-bezier(0.34, 0, 0.36, 1);
   position: absolute;
   inset: 0;
   z-index: -1;
-  border-radius: inherit;
   background: var(--ember);
 }
 
@@ -59,16 +59,14 @@ $toggle-ease: cubic-bezier(0.34, 0, 0.36, 1);
   position: relative;
   display: grid;
   place-items: center;
-  width: 18px;
-  height: 18px;
-  border: 1px solid currentColor;
-  border-radius: 50%;
+  width: 14px;
+  height: 14px;
   transition: transform 0.5s $toggle-ease;
 
   > span {
     position: absolute;
     width: 10px;
-    height: 1px;
+    height: 2px;
     background: currentColor;
   }
 

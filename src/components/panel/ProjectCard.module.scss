@@ -1,10 +1,9 @@
 .card {
+  @include card;
   display: grid;
   gap: 12px;
-  padding: 18px;
-  border-radius: $radius-md;
+  padding: 20px 18px 14px;
   background: var(--surface-raised);
-  border: 1px solid var(--line);
   scroll-margin-top: 72px;
   transition: border-color 0.2s ease;
 
@@ -12,8 +11,10 @@
     scroll-margin-top: 28px;
   }
 
+  // The corners light up on the card in focus.
+  &:hover,
   &[data-open] {
-    border-color: var(--icon);
+    @include corner-ticks(11px, var(--ember));
   }
 }
 
@@ -21,7 +22,6 @@
   width: 100%;
   aspect-ratio: 16 / 9;
   object-fit: cover;
-  border-radius: $radius-sm;
 }
 
 .header {
@@ -30,15 +30,13 @@
 }
 
 .eyebrow {
-  font-size: $text-xs;
-  color: var(--ink-muted);
+  @include frame-title;
 }
 
 .title {
-  font-family: $font-display;
-  font-weight: 600;
+  font-weight: 700;
   font-size: $text-xl;
-  line-height: 1.15;
+  line-height: 1.3;
 }
 
 .summary {
@@ -52,14 +50,18 @@
   list-style: none;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 2px 1.5ch;
+  font-size: $text-xs;
+  color: var(--icon);
 
-  li {
-    padding: 2px 9px;
-    border-radius: $radius-pill;
-    background: var(--surface-sunken);
-    font-size: $text-xs;
-    color: var(--ink-muted);
+  li::before {
+    content: '[' / '';
+    color: var(--ember);
+  }
+
+  li::after {
+    content: ']' / '';
+    color: var(--ember);
   }
 }
 
@@ -83,7 +85,8 @@
 
   ul {
     margin: 0;
-    padding-left: 1.1em;
+    padding-left: 2ch;
+    list-style-type: '- ';
   }
 
   li::marker {
@@ -135,20 +138,12 @@
   @include focus-ring;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 1ch;
   min-height: 32px;
   font-size: $text-sm;
   color: var(--ink-muted);
 
   &:hover {
     color: var(--ink);
-  }
-
-  svg {
-    transition: rotate 0.2s ease;
-  }
-
-  &[aria-expanded='true'] svg {
-    rotate: 180deg;
   }
 }

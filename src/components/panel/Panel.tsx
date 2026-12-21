@@ -5,7 +5,6 @@ import { useI18n } from '@/i18n/context';
 import type { StringKey } from '@/i18n/strings';
 import { scrollToId, useMediaQuery } from '@/hooks/useMediaQuery';
 import { useScrollSpy } from '@/hooks/useScrollSpy';
-import { Serpent } from '../Serpent';
 import { AchievementsSection } from './AchievementsSection';
 import { JourneySection } from './JourneySection';
 import { ProjectsSection } from './ProjectsSection';
@@ -39,8 +38,6 @@ export function Panel(props: PanelProps) {
 
   return (
     <main className={s.panel}>
-      <Serpent className={s.watermark} />
-
       <nav className={s.nav} aria-label={t('sections')}>
         {sections.map((section) => (
           <a
