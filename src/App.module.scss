@@ -1,4 +1,4 @@
-// Frame: slate background with the rune pattern from the rsschool-cv header.
+// Frame: two columns floating over the ASCII scene.
 .app {
   position: relative;
   isolation: isolate;
@@ -7,18 +7,6 @@
   grid-template-columns: minmax(0, 1fr);
   gap: $gap;
   padding: $gap;
-
-  &::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    color: var(--ice);
-    opacity: var(--pattern-opacity);
-    @include mask-art(url('@/assets/norse-symbols.svg'), 300px, repeat);
-    pointer-events: none;
-    will-change: transform; // painted once, never repainted while columns scroll
-  }
 
   @include wide {
     grid-template-columns: clamp(340px, 30vw, 420px) 1fr;

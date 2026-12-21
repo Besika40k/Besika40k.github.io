@@ -1,6 +1,7 @@
 .section {
   display: grid;
   gap: 24px;
+  max-width: 46rem; // leaves the planet clear beside the content
   scroll-margin-top: 72px;
 
   @include wide {
@@ -9,18 +10,6 @@
 }
 
 .title {
-  font-family: $font-display;
-  font-weight: 600;
-  font-size: $text-4xl;
+  position: relative; // contains the visually-hidden text
   line-height: 1;
-  letter-spacing: -0.01em;
-
-  :lang(ka) & {
-    font-size: $text-3xl;
-    line-height: 1.2;
-  }
-
-  @include narrow {
-    font-size: $text-3xl;
-  }
 }

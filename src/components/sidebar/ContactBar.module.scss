@@ -1,5 +1,6 @@
 .bar {
   @include card;
+  @include corner-ticks;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -10,7 +11,7 @@
 .email {
   @include pill;
   min-width: 0;
-  border: 1px solid var(--ember);
+  border-color: var(--ember);
   background: transparent;
   color: var(--ink);
 
@@ -33,7 +34,6 @@
     place-items: center;
     width: 34px;
     height: 34px;
-    border-radius: $radius-pill;
     border: 1px solid var(--line);
     color: var(--icon);
     transition:

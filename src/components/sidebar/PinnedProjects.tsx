@@ -1,4 +1,3 @@
-import { Pin } from 'lucide-react';
 import { motion, type Variants } from 'motion/react';
 import { projects } from '@/data/projects';
 import { useI18n } from '@/i18n/context';
@@ -17,7 +16,6 @@ export function PinnedProjects({ onOpen, variants }: PinnedProjectsProps) {
   return (
     <motion.section className={s.card} aria-labelledby="pinned-title" variants={variants} data-grow>
       <h2 id="pinned-title" className={s.title}>
-        <Pin size={14} aria-hidden="true" />
         {t('pinned')}
       </h2>
       <ul className={s.list}>

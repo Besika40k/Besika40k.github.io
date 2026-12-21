@@ -33,9 +33,13 @@ All text lives in typed data files. Every user-facing string has an `en` and a `
 - **Logos**: tech logos come from [simple-icons](https://simpleicons.org). To use a new one, add it to `src/lib/brandIcons.ts`.
 - **CV**: replace `public/CV.pdf`.
 
+## The scene
+
+The planet, serpent ring and stars are drawn live on a canvas, one character per cell, in `src/scene/renderer.ts`. Speeds, tilt and the serpent's outline are constants at the top of that file; `src/scene/AsciiScene.tsx` sets where the planet sits.
+
 ## Mini-game
 
-The Contact view swaps the logo strip and pinned projects for a small endless runner: the serpent jumps runestones (Space, ↑ or tap). It lives in `src/game/serpentRunner.ts`; speed, gravity and when ravens appear are constants at the top of that file. The best score is kept in the visitor's browser.
+The Contact view swaps the logo strip and pinned projects for a small endless runner: the serpent jumps asteroids and dodges comets (Space, ↑ or tap), all drawn in characters. It lives in `src/game/serpentRunner.ts`; speed, gravity and when comets appear are constants at the top of that file. The best score is kept in the visitor's browser.
 
 ## Deploying
 
@@ -44,4 +48,4 @@ One-time setup: in the repository's **Settings → Pages**, set **Source** to **
 
 ## Artwork
 
-The ouroboros and the rune pattern are vector traces of the images from [rsschool-cv](https://github.com/Besika40k/rsschool-cv). They are single-colour SVGs, recoloured with CSS masks.
+The ouroboros and the rune pattern in `src/assets/` are vector traces of the images from [rsschool-cv](https://github.com/Besika40k/rsschool-cv). The avatar redraws the ouroboros in characters.

@@ -58,7 +58,7 @@ function ViewToggle({ id, active, onSelect }: ViewToggleProps) {
         <span className={s.sizer}>{text}</span>
         <span>{label}</span>
       </span>
-      {/* ⊕ that turns half a revolution into ⊖ when active. */}
+      {/* + that turns half a revolution into − when active. */}
       <span className={s.icon} aria-hidden="true">
         <span />
         <span />

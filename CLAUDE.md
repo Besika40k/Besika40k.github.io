@@ -16,10 +16,13 @@ Portfolio site for Besik Meskhia ("Jormungandr"). Vite + React 19 + TypeScript +
 
 ## Styling rules
 
+- Theme: ASCII space, dark only. References: The Monospace Web (ruled boxes, one mono font), Orbital Reach (framed planet, corner ticks). No neon, no fake telemetry text.
 - `src/styles/_tokens.scss` is auto-injected into every SCSS file; it must not emit CSS. Colours are CSS custom properties in `src/styles/global.scss`.
-- Palette comes from the owner's rsschool-cv site: slate `#3b4e51`, sage `#8aa3a6`, ice `#e9f1f2`, abyss `#1c261a`, ember `#e67e22`, rose `#b8938f`. Ember marks the active state; never use it for body text (use `--link`).
-- Light/dark: components use role variables (`--surface`, `--ink`, `--icon`, `--inverse-bg`, …), never raw palette colours for anything that must flip. Dark values live in the `dark-roles` mixin in `global.scss`; `src/lib/theme.ts` handles the OS preference plus the toggle override.
-- Fonts: Grenze (display), Schibsted Grotesk (body), Noto Serif/Sans Georgian (Georgian fallbacks), Noto Sans Runic (rune accents).
-- Artwork: use the owner's traced serpent and rune pattern (`src/assets/`). Don't draw new serpent or logo art; the owner rejected hand-drawn, cartoonish versions.
-- Motion: interface animations ignore `prefers-reduced-motion` on purpose (owner's call, `MotionConfig reducedMotion="never"`). Automatic, non-interactive motion (avatar entrance spin) and smooth scrolling still honour it.
+- Palette: near-black `--space` `#060a11` plus the rsschool-cv colours: slate `#3b4e51`, sage `#8aa3a6`, ice `#e9f1f2`, ember `#e67e22`. Ember marks the active state; never use it for body text (use `--link`). Components use role variables (`--surface`, `--ink`, `--line`, …).
+- Cards are square ruled frames: `card`, `corner-ticks` and `frame-title` (title set into the top border). No border radius.
+- Fonts: JetBrains Mono for everything, Noto Sans Georgian as the Georgian fallback, Noto Sans Runic for runes.
+- Scene (`src/scene/`): `renderer.ts` draws the planet, serpent ring and stars on one character grid and repaints only changed cells; `AsciiScene.tsx` places the planet so the layout leaves it visible. Keep the scene lazy-loaded and on its own layer, and re-check scroll speed after touching it.
+- `src/scene/rasterize.ts` turns any drawing into characters: section titles (`AsciiTitle`) and the avatar (`AsciiSerpent`).
+- Artwork: the logo, avatar and icon use the owner's traced serpent (`src/assets/serpent.svg`). The scene's serpent is computed, not drawn. Don't draw new serpent or logo art; the owner rejected hand-drawn, cartoonish versions.
+- Motion: interface animations ignore `prefers-reduced-motion` on purpose (owner's call, `MotionConfig reducedMotion="never"`). Automatic, non-interactive motion (avatar entrance spin) and smooth scrolling still honour it. The scene always moves.
 - Brand icons: add named imports to `src/lib/brandIcons.ts` (keeps the bundle tree-shaken).

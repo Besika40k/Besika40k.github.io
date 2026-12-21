@@ -6,7 +6,7 @@ import s from './SerpentRunner.module.scss';
 
 type Runner = ReturnType<typeof createSerpentRunner>;
 
-/** Contact view mini-game: jump the serpent over runestones. */
+/** Contact view mini-game: jump the serpent over asteroids. */
 export function SerpentRunner({ variants }: { variants?: Variants }) {
   const { t } = useI18n();
   const canvasRef = useRef<HTMLCanvasElement>(null);

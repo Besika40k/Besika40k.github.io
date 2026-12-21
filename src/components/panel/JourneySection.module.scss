@@ -5,13 +5,13 @@ $node: 32px;
   &[data-kind='work'] .node,
   &[data-kind='work']::before {
     background: var(--ember);
-    color: var(--abyss);
+    color: var(--space);
   }
 
   &[data-kind='study'] .node,
   &[data-kind='study']::before {
-    background: var(--surface);
-    border: 2px solid var(--icon);
+    background: var(--space);
+    border: 1px solid var(--icon);
     color: var(--icon);
   }
 }
@@ -34,7 +34,6 @@ $node: 32px;
     box-sizing: border-box;
     width: 10px;
     height: 10px;
-    border-radius: 50%;
   }
 
   @include node-kind;
@@ -44,14 +43,14 @@ $node: 32px;
 .spine {
   list-style: none;
   margin-left: calc($node / 2);
-  border-left: 2px solid var(--line);
+  border-left: 1px solid var(--line);
 }
 
 .stop {
   position: relative;
   display: grid;
   gap: 4px;
-  max-width: 68ch;
+  max-width: 66ch;
   padding: 0 0 32px calc($node / 2 + 18px);
 
   &:last-child {
@@ -63,14 +62,13 @@ $node: 32px;
 
 .node {
   position: absolute;
-  left: calc(-1 * $node / 2 - 1px);
+  left: calc(-1 * $node / 2 - 0.5px);
   top: 0;
   box-sizing: border-box;
   display: grid;
   place-items: center;
   width: $node;
   height: $node;
-  border-radius: 50%;
   font-family: $font-runic;
   font-size: 17px;
   line-height: 1;
@@ -85,20 +83,14 @@ $node: 32px;
 }
 
 .title {
-  font-family: $font-display;
-  font-weight: 600;
-  font-size: $text-2xl;
-  line-height: 1.15;
+  font-weight: 700;
+  font-size: $text-xl;
+  line-height: 1.35;
   text-wrap: balance;
 
   .stop[data-kind='study'] & {
     font-weight: 500;
-    font-size: $text-xl;
-  }
-
-  :lang(ka) & {
-    font-size: $text-xl;
-    line-height: 1.35;
+    font-size: $text-lg;
   }
 }
 
@@ -106,7 +98,10 @@ $node: 32px;
   margin-top: 8px;
   display: grid;
   gap: 6px;
-  padding-left: 1.1em;
+  padding-left: 2ch;
+  list-style-type: '- ';
+  font-size: $text-md;
+  line-height: 1.6;
   color: var(--ink-muted);
 
   li::marker {

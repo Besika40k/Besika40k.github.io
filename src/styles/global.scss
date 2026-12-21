@@ -1,62 +1,24 @@
 :root {
-  // Palette carried over from the rsschool-cv site
+  // Palette: the rsschool-cv colours, set in deep space
+  --space: #060a11;
   --slate: #3b4e51;
   --sage: #8aa3a6;
   --ice: #e9f1f2;
-  --abyss: #1c261a;
   --ember: #e67e22;
-  --rose: #b8938f;
 
-  // Roles
-  --frame: var(--slate);
-  --surface: var(--ice);
-  --surface-raised: #f7fbfb;
-  --surface-sunken: #dae6e7;
-  --ink: var(--abyss);
-  --ink-muted: #46595c;
-  --line: #c4d4d6;
-  --link: #9a480b; // ember darkened to pass AA on ice
-  --icon: var(--slate); // small glyphs, marks and accents
-  --inverse-bg: var(--abyss);
-  --inverse-fg: var(--ice);
-  --scroll-thumb: var(--slate);
-  --scroll-thumb-hover: var(--abyss);
-  --pattern-opacity: 0.14; // rune pattern on the frame
-  --watermark-opacity: 0.16; // serpent behind the right panel
-
-  color-scheme: light;
-}
-
-// Dark theme: follows the OS unless the visitor picked a theme with the toggle
-// (stored as data-theme on <html>). Brand colours stay; only the roles move.
-@mixin dark-roles {
-  --frame: #101817;
-  --surface: #1b2526;
-  --surface-raised: #212d2e;
-  --surface-sunken: #2b3839;
-  --ink: #e6efef;
-  --ink-muted: #a3b6b8;
-  --line: #354547;
+  // Roles (the site is dark only)
+  --surface: rgb(8 13 20 / 92%);
+  --surface-raised: #0c131c;
+  --surface-sunken: #172230;
+  --ink: #e4edf0;
+  --ink-muted: #a2b4bd;
+  --line: #2f4253;
   --link: #f2a560;
-  --icon: #a7bcbf;
-  --inverse-bg: var(--ice);
-  --inverse-fg: var(--abyss);
-  --scroll-thumb: #4f6568;
+  --icon: #a7bcc4; // small glyphs, marks and accents
+  --scroll-thumb: #4d6577;
   --scroll-thumb-hover: var(--sage);
-  --pattern-opacity: 0.1;
-  --watermark-opacity: 0.1;
 
   color-scheme: dark;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    @include dark-roles;
-  }
-}
-
-:root[data-theme='dark'] {
-  @include dark-roles;
 }
 
 *,
@@ -69,20 +31,15 @@ html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 
-  // Page scrollbar (narrow layouts) sits on the slate frame, so invert the colours.
-  @include themed-scrollbar(
-    var(--sage),
-    var(--ice),
-    color-mix(in srgb, var(--ice) 25%, transparent)
-  );
+  @include themed-scrollbar;
 }
 
 body {
   margin: 0;
   min-height: 100dvh;
-  background-color: var(--frame);
+  background-color: var(--space);
   color: var(--ink);
-  font-family: $font-body;
+  font-family: $font-mono;
   font-size: $text-md;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -114,6 +71,11 @@ svg {
 
 a {
   color: inherit;
+}
+
+::selection {
+  background: var(--ember);
+  color: var(--space);
 }
 
 :focus-visible {
