@@ -32,12 +32,15 @@
   }
 }
 
+.cell {
+  padding: 12px 16px;
+}
+
 // Items run inline, separated by a faint slash.
 .items {
   list-style: none;
   display: flex;
   flex-wrap: wrap;
-  padding: 12px 16px;
   font-size: $text-sm;
   line-height: 1.6;
 
@@ -45,5 +48,58 @@
     content: '/' / '';
     margin: 0 1ch;
     color: var(--scroll-thumb);
+  }
+}
+
+// Skills with projects behind them open the list of those projects.
+.skill {
+  @include reset-button;
+  @include focus-ring;
+  text-decoration: underline;
+  text-decoration-color: var(--scroll-thumb);
+  text-underline-offset: 4px;
+
+  &:hover,
+  &[aria-expanded='true'] {
+    color: var(--link);
+    text-decoration-color: currentColor;
+  }
+}
+
+.count {
+  margin-left: 0.5ch;
+  font-size: $text-xs;
+  color: var(--link);
+}
+
+.used {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 1.5ch;
+  padding-top: 8px;
+  font-size: $text-sm;
+  color: var(--ink-muted);
+}
+
+.branch {
+  color: var(--ember);
+}
+
+.project {
+  @include reset-button;
+  @include focus-ring;
+  color: var(--link);
+
+  &::before {
+    content: '[' / '';
+  }
+
+  &::after {
+    content: ']' / '';
+  }
+
+  &:hover {
+    color: var(--ink);
   }
 }

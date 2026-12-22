@@ -1,18 +1,13 @@
 $node: 32px;
 
-// Work stops are ember runes; study stops are outlined.
+// Work stops are ember runes; study stops are pale ones.
 @mixin node-kind {
-  &[data-kind='work'] .node,
-  &[data-kind='work']::before {
-    background: var(--ember);
-    color: var(--space);
+  &[data-kind='work'] {
+    --kind: var(--ember);
   }
 
-  &[data-kind='study'] .node,
-  &[data-kind='study']::before {
-    background: var(--space);
-    border: 1px solid var(--icon);
-    color: var(--icon);
+  &[data-kind='study'] {
+    --kind: var(--icon);
   }
 }
 
@@ -34,16 +29,30 @@ $node: 32px;
     box-sizing: border-box;
     width: 10px;
     height: 10px;
+    background: var(--kind);
   }
 
   @include node-kind;
 }
 
-// The spine: a vertical line with a rune stamped on each stop.
+// The spine: Jörmungandr winding down behind the runes (see SpineSerpent).
 .spine {
+  position: relative;
+  padding-left: calc($node / 2);
+}
+
+.serpent {
+  position: absolute;
+  top: 0;
+  left: calc($node / 2 - 26px);
+  width: 52px;
+  height: 100%;
+  pointer-events: none;
+}
+
+.stops {
+  position: relative;
   list-style: none;
-  margin-left: calc($node / 2);
-  border-left: 1px solid var(--line);
 }
 
 .stop {
@@ -51,7 +60,7 @@ $node: 32px;
   display: grid;
   gap: 4px;
   max-width: 66ch;
-  padding: 0 0 32px calc($node / 2 + 18px);
+  padding: 0 0 44px calc($node / 2 + 20px);
 
   &:last-child {
     padding-bottom: 0;
@@ -62,7 +71,7 @@ $node: 32px;
 
 .node {
   position: absolute;
-  left: calc(-1 * $node / 2 - 0.5px);
+  left: calc(-1 * $node / 2);
   top: 0;
   box-sizing: border-box;
   display: grid;
@@ -72,6 +81,20 @@ $node: 32px;
   font-family: $font-runic;
   font-size: 17px;
   line-height: 1;
+  color: var(--kind);
+  background: var(--space);
+  border: 1px solid var(--line);
+  transition:
+    background-color 0.35s ease,
+    border-color 0.35s ease,
+    color 0.35s ease;
+
+  // Lit once the serpent has reached the stop.
+  .stop[data-passed] & {
+    color: var(--space);
+    background: var(--kind);
+    border-color: var(--kind);
+  }
 }
 
 .when {

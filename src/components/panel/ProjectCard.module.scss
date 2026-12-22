@@ -1,8 +1,9 @@
 .card {
   @include card;
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 12px;
-  padding: 20px 18px 14px;
+  padding: 0 18px 14px;
   background: var(--surface-raised);
   scroll-margin-top: 72px;
   transition: border-color 0.2s ease;
@@ -18,8 +19,25 @@
   }
 }
 
+// The project's planet, bleeding to the edges of the card.
+.planet,
 .image {
-  width: 100%;
+  width: calc(100% + 36px);
+  margin: 0 -18px;
+}
+
+.planet {
+  display: block;
+  height: 120px;
+  border-bottom: 1px solid var(--line);
+  background: var(--space);
+
+  .card[data-open] & {
+    height: 148px;
+  }
+}
+
+.image {
   aspect-ratio: 16 / 9;
   object-fit: cover;
 }
@@ -75,7 +93,21 @@
   padding-top: 12px;
   border-top: 1px solid var(--line);
   font-size: $text-sm;
-  line-height: 1.55;
+  line-height: 1.6;
+
+  // Open cards are wide enough to set the story beside the facts.
+  @media (min-width: $bp-narrow) {
+    grid-template-columns: 1.3fr 1fr;
+    gap: 14px 28px;
+
+    > p {
+      grid-row: span 3;
+    }
+
+    > :only-child {
+      grid-column: 1 / -1;
+    }
+  }
 
   h4 {
     margin: 0 0 2px;
@@ -100,7 +132,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px 16px;
-  margin-top: 4px;
+  margin-top: auto; // cards in a row line up along the bottom
 }
 
 .links {

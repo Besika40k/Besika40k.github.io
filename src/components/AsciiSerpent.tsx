@@ -36,7 +36,7 @@ export function AsciiSerpent({ className }: { className?: string }) {
         cellW: CELL_W,
         cellH: CELL_H,
         draw: (ctx, width, height) => ctx.drawImage(image, 0, 0, width, height),
-        color: (column, row, coverage) => {
+        color: ({ column, row, coverage }) => {
           if (row === eyeRow && column === eyeColumn) return ember;
           // Lit from the upper left, like the planet.
           const lit = column / COLUMNS + row / ROWS < 1.05;

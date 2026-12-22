@@ -7,7 +7,9 @@ export const SCENE_FONT = "'JetBrains Mono Variable', 'Noto Sans Runic', monospa
 export const RAMP = '.·:-~=+*x#%@';
 export const STAR_GLYPHS = '.·+*';
 export const RUNES = 'ᚠᚢᚦᚨᚱᚲᚷᚹᚺᛃᛇᛉᛊᛏᛒᛗᛟ';
-const GLYPHS = RAMP + RUNES;
+/** Star trails while travelling between worlds. */
+export const STREAK = '|';
+const GLYPHS = RAMP + RUNES + STREAK;
 
 /** Brightness steps per material. */
 export const SHADES = 5;
@@ -26,6 +28,8 @@ const MATERIALS = {
   saddle: [66, 112, 118],
   belly: [226, 240, 240],
   eye: [255, 150, 48],
+  ocean: [62, 128, 158],
+  land: [150, 172, 112],
   dust: [138, 163, 166],
   star: [214, 228, 240],
 } as const;
