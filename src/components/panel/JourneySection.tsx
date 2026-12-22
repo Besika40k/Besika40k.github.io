@@ -1,9 +1,11 @@
+import { useRef } from 'react';
 import { education } from '@/data/education';
 import { experience } from '@/data/experience';
 import type { Localized, YearMonth } from '@/data/types';
 import { useI18n } from '@/i18n/context';
 import { formatRange } from '@/lib/format';
 import { Section } from './Section';
+import { SpineSerpent } from './SpineSerpent';
 import s from './JourneySection.module.scss';
 
 // One rune per stop on the spine, in timeline order.
@@ -43,6 +45,7 @@ const stops: Stop[] = [
 
 export function JourneySection() {
   const { t, l, locale } = useI18n();
+  const listRef = useRef<HTMLOListElement>(null);
   return (
     <Section id="journey" title={t('journey')}>
       <div className={s.legend} aria-hidden="true">
@@ -54,29 +57,32 @@ export function JourneySection() {
         </span>
       </div>
 
-      <ol className={s.spine}>
-        {stops.map((stop, i) => (
-          <li key={stop.id} className={s.stop} data-kind={stop.kind}>
-            <span className={s.node} aria-hidden="true">
-              {RUNES[i % RUNES.length]}
-            </span>
-            <p className={s.when}>
-              <span className="visually-hidden">{t(stop.kind)}: </span>
-              {formatRange(stop.start, stop.end, locale, t('present'))}
-            </p>
-            <h3 className={s.title}>
-              {l(stop.title)}, {l(stop.org)}
-            </h3>
-            {stop.points.length > 0 && (
-              <ul className={s.points}>
-                {stop.points.map((point) => (
-                  <li key={point.en}>{l(point)}</li>
-                ))}
-              </ul>
-            )}
-          </li>
-        ))}
-      </ol>
+      <div className={s.spine}>
+        <SpineSerpent listRef={listRef} />
+        <ol ref={listRef} className={s.stops}>
+          {stops.map((stop, i) => (
+            <li key={stop.id} className={s.stop} data-kind={stop.kind}>
+              <span className={s.node} aria-hidden="true">
+                {RUNES[i % RUNES.length]}
+              </span>
+              <p className={s.when}>
+                <span className="visually-hidden">{t(stop.kind)}: </span>
+                {formatRange(stop.start, stop.end, locale, t('present'))}
+              </p>
+              <h3 className={s.title}>
+                {l(stop.title)}, {l(stop.org)}
+              </h3>
+              {stop.points.length > 0 && (
+                <ul className={s.points}>
+                  {stop.points.map((point) => (
+                    <li key={point.en}>{l(point)}</li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          ))}
+        </ol>
+      </div>
     </Section>
   );
 }

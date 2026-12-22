@@ -1,3 +1,5 @@
+import { useEffect, useRef, useState } from 'react';
+import { LayoutGroup, motion } from 'motion/react';
 import { projectCategories, projects } from '@/data/projects';
 import type { ProjectFilter } from '@/data/types';
 import { useI18n } from '@/i18n/context';
@@ -19,7 +21,25 @@ export function ProjectsSection({
   onToggle,
 }: ProjectsSectionProps) {
   const { t, l } = useI18n();
-  const visible = filter === 'all' ? projects : projects.filter((p) => p.category === filter);
+  const gridRef = useRef<HTMLUListElement>(null);
+  const [columns, setColumns] = useState(1);
+  useEffect(() => {
+    const grid = gridRef.current!;
+    const observer = new ResizeObserver(() =>
+      setColumns(getComputedStyle(grid).gridTemplateColumns.split(' ').length),
+    );
+    observer.observe(grid);
+    return () => observer.disconnect();
+  }, []);
+
+  const shown = filter === 'all' ? projects : projects.filter((p) => p.category === filter);
+  // An open card fills its row, so it goes ahead of its row-mates and stays put on screen.
+  const openIndex = shown.findIndex((p) => p.id === openId);
+  const visible = [...shown];
+  if (openIndex > 0) {
+    visible.splice(openIndex, 1);
+    visible.splice(openIndex - (openIndex % columns), 0, shown[openIndex]);
+  }
   const filters = [
     { id: 'all' as const, label: t('allProjects'), count: projects.length },
     ...projectCategories.map((cat) => ({
@@ -46,17 +66,27 @@ export function ProjectsSection({
         ))}
       </div>
 
-      <ul className={s.grid}>
-        {visible.map((project) => (
-          <li key={project.id}>
-            <ProjectCard
-              project={project}
-              open={openId === project.id}
-              onToggle={() => onToggle(project.id)}
-            />
-          </li>
-        ))}
-      </ul>
+      <LayoutGroup id="projects">
+        <ul ref={gridRef} className={s.grid}>
+          {visible.map((project) => (
+            // Cards glide to their new places when one opens or the filter changes.
+            <motion.li
+              key={project.id}
+              className={s.cell}
+              data-open={openId === project.id || undefined}
+              layout="position"
+              layoutDependency={`${filter} ${openId}`}
+              transition={{ duration: 0.35, ease: [0.2, 0, 0, 1] }}
+            >
+              <ProjectCard
+                project={project}
+                open={openId === project.id}
+                onToggle={() => onToggle(project.id)}
+              />
+            </motion.li>
+          ))}
+        </ul>
+      </LayoutGroup>
     </Section>
   );
 }

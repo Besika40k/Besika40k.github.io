@@ -70,6 +70,7 @@ export default function App() {
             setOpenProject(null);
           }}
           openProject={openProject}
+          onOpenProject={focusProject}
           onToggleProject={(id) => setOpenProject((current) => (current === id ? null : id))}
         />
       </div>

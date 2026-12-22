@@ -18,6 +18,15 @@
   list-style: none;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
-  align-items: start;
   gap: 24px 14px;
+}
+
+.cell {
+  display: grid;
+  min-width: 0;
+
+  // An open project takes the full width.
+  &[data-open] {
+    grid-column: 1 / -1;
+  }
 }

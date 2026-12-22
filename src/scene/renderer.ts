@@ -11,12 +11,15 @@ import {
   SCENE_FONT,
   SHADES,
   STAR_GLYPHS,
+  STREAK,
   createGlyphAtlas,
   glyphIndex,
   tileCode,
   type GlyphAtlas,
 } from './glyphAtlas';
 import { hash, noise } from './noise';
+import { sampleSurface, type Texel, type World } from './surfaces';
+import { SECTION_WORLD, currentWorld, onTravel, worldKey } from './worlds';
 
 const TAU = Math.PI * 2;
 const FRAME_MS = 1000 / 30;
@@ -27,6 +30,9 @@ const MAX_COLUMNS = 280; // very wide screens get bigger cells instead of more o
 const TILT = 0.42; // 0 = seen edge-on, 1 = seen from straight above
 const ROLL = 0.3;
 const LIGHT = normalize([-0.62, 0.5, 0.6]);
+
+const BAKE_MS = 4; // per frame, while a new world is prepared
+const TRAVEL_SECONDS = 1.5; // from one world to the next
 
 const PLANET_SPEED = 0.07; // radians per second
 const SERPENT_SPEED = 0.055;
@@ -77,41 +83,34 @@ const AXIS = roll([0, RISE, TILT]);
 const U = roll([1, 0, 0]);
 const V = roll([0, TILT, -RISE]);
 
-/** Longitude × latitude map of the cloud bands: material and shade per texel. */
-function createPlanetMap() {
-  const tone = new Uint8Array(MAP_W * MAP_H);
-  const shade = new Float32Array(MAP_W * MAP_H);
-  const bands = [
-    MATERIAL.rust,
-    MATERIAL.gold,
-    MATERIAL.cream,
-    MATERIAL.ember,
-    MATERIAL.gold,
-    MATERIAL.rose,
-    MATERIAL.cream,
-    MATERIAL.gold,
-    MATERIAL.rust,
-    MATERIAL.ember,
-    MATERIAL.cream,
-    MATERIAL.gold,
-    MATERIAL.rose,
-    MATERIAL.rust,
-  ];
-  for (let y = 0; y < MAP_H; y++) {
-    const lat = y / MAP_H;
+interface WorldMap {
+  tone: Uint8Array;
+  shade: Float32Array;
+  glow: Uint8Array;
+  /** Lights itself instead of being lit from outside. */
+  burning: boolean;
+  /** Rows baked so far; the map is ready at MAP_H. */
+  rows: number;
+}
+
+const texel: Texel = { material: 0, shade: 0, glow: false };
+
+/**
+ * Bakes a world's surface into its longitude × latitude map until `budget` ms run out.
+ * A whole map takes up to 100 ms, so doing it in one go would stall scrolling.
+ */
+function bake(world: World, map: WorldMap, budget: number) {
+  const start = performance.now();
+  while (map.rows < MAP_H && performance.now() - start < budget) {
+    const y = map.rows++;
     for (let x = 0; x < MAP_W; x++) {
-      const lon = x / MAP_W;
-      const swirl = noise(lon * 9, lat * 14, 9) - 0.5;
-      const curl = noise(lon * 28 + swirl * 2, lat * 40, 28) - 0.5;
-      const streak = noise(lon * 14, lat * 90, 14) - 0.5;
-      const at = clamp(lat + swirl * 0.05 + curl * 0.022, 0, 0.999) * bands.length;
-      const edge = Math.abs(fract(at) - 0.5) * 2;
+      sampleSurface(world, x / MAP_W, y / MAP_H, texel);
       const i = y * MAP_W + x;
-      tone[i] = bands[Math.floor(at)];
-      shade[i] = 1 - edge ** 6 * 0.35 + streak * 0.42 + curl * 0.25;
+      map.tone[i] = texel.material;
+      map.shade[i] = texel.shade;
+      map.glow[i] = texel.glow ? 1 : 0;
     }
   }
-  return { tone, shade };
 }
 
 function outlineAt(distance: number): [number, number] {
@@ -136,7 +135,31 @@ export function createAsciiScene(
   place: (width: number, height: number) => Placement,
 ) {
   const ctx = canvas.getContext('2d')!;
-  const map = createPlanetMap();
+
+  const maps = new Map<string, WorldMap>();
+  const mapOf = (world: World) => {
+    const key = worldKey(world);
+    let map = maps.get(key);
+    if (!map) {
+      map = {
+        tone: new Uint8Array(MAP_W * MAP_H),
+        shade: new Float32Array(MAP_W * MAP_H),
+        glow: new Uint8Array(MAP_W * MAP_H),
+        burning: world.kind === 'star',
+        rows: 0,
+      };
+      maps.set(key, map);
+    }
+    return map;
+  };
+  let goal = currentWorld();
+  let map = mapOf(goal);
+  bake(goal, map, Infinity);
+  // Travelling: `next` replaces `map` cell by cell as `progress` runs 0…1.
+  let next: WorldMap | null = null;
+  let progress = 0;
+  let burn = map.burning ? 1 : 0; // how much of the light comes from the world itself
+
   const dense = RAMP.length - 1;
   const eyeGlyph = glyphIndex('@');
 
@@ -160,6 +183,8 @@ export function createAsciiScene(
   let planetLon = new Float32Array(0);
   let planetLight = new Float32Array(0);
   let planetRim = new Float32Array(0);
+  let planetSweep = new Float32Array(0); // when the change reaches each cell
+  let corona: { cell: number; angle: number; out: number }[] = [];
   let dust: { cell: number; angle: number; ring: number; light: number }[] = [];
 
   // Serpent samples: rings of points along the body.
@@ -210,7 +235,15 @@ export function createAsciiScene(
     depth = new Float32Array(count);
     planetDepth = new Float32Array(count).fill(-Infinity);
 
-    const body: { cell: number; row: number; lon: number; light: number; rim: number }[] = [];
+    const body: {
+      cell: number;
+      row: number;
+      lon: number;
+      light: number;
+      rim: number;
+      sweep: number;
+    }[] = [];
+    corona = [];
     stars = [];
     dust = [];
 
@@ -240,7 +273,10 @@ export function createAsciiScene(
             lon: Math.atan2(dot(p, V), dot(p, U)) / TAU + 1,
             light: clamp(lit * 1.1 + 0.1) ** 0.8 * shadow,
             rim: clamp((flat - 0.86) / 0.14) * clamp(0.75 - lit),
+            sweep: 0.05 + (x + 1) * 0.36 + hash(column, row + 3) * 0.18,
           });
+        } else if (flat < 2.6) {
+          corona.push({ cell, angle: Math.atan2(y, x) / TAU + 1, out: Math.sqrt(flat) - 1 });
         }
 
         // Thin dust lanes either side of the serpent, in the same plane.
@@ -286,6 +322,7 @@ export function createAsciiScene(
     planetLon = Float32Array.from(body, (b) => b.lon);
     planetLight = Float32Array.from(body, (b) => b.light);
     planetRim = Float32Array.from(body, (b) => b.rim);
+    planetSweep = Float32Array.from(body, (b) => b.sweep);
 
     // Sample the body a little finer than one cell, so no gaps show.
     const step = (cellW / radius) * 0.62;
@@ -303,12 +340,21 @@ export function createAsciiScene(
   }
 
   function drawStars() {
+    // While travelling, stars stretch into streaks.
+    const rush = next ? Math.sin(Math.PI * clamp(progress)) : 0;
     for (const star of stars) {
       const level = star.level + Math.sin(time * star.rate + star.phase) * 0.9;
       if (level < 0) continue;
+      const shade = Math.min(SHADES - 1, Math.floor(level));
+      const length = Math.round(rush * (1 + star.level * 1.7));
+      for (let i = length; i > 0; i--) {
+        const cell = star.cell + i * columns;
+        if (cell >= cells.length) continue;
+        cells[cell] = tileCode(MATERIAL.star + Math.max(0, shade - (i >> 1)), glyphIndex(STREAK));
+      }
       cells[star.cell] = tileCode(
-        MATERIAL.star + Math.min(SHADES - 1, Math.floor(level)),
-        star.glyph,
+        MATERIAL.star + shade,
+        length > 1 ? glyphIndex(STREAK) : star.glyph,
       );
     }
   }
@@ -316,12 +362,40 @@ export function createAsciiScene(
   function drawPlanet() {
     const spin = (time * PLANET_SPEED) / TAU;
     for (let i = 0; i < planet.cell.length; i++) {
+      const cell = planet.cell[i];
+      let world = map;
+      if (next) {
+        const passed = progress - planetSweep[i];
+        if (passed > 0) world = next;
+        // The change burns across the disc as a bright front.
+        if (Math.abs(passed) < 0.035) {
+          put(cell, MATERIAL.eye, 1 - Math.abs(passed) * 14);
+          continue;
+        }
+      }
       const u = Math.floor(fract(planetLon[i] - spin) * MAP_W);
       const texel = planet.row[i] * MAP_W + u;
-      const light = planetLight[i] * map.shade[texel];
+      if (world.burning) {
+        put(cell, world.tone[texel], world.shade[texel] * (0.6 + 0.45 * planetDepth[cell]));
+        continue;
+      }
+      const light = planetLight[i] * world.shade[texel];
       const rim = planetRim[i];
-      if (rim * 0.75 > light) put(planet.cell[i], MATERIAL.rim, rim * 0.75);
-      else put(planet.cell[i], map.tone[texel], light * 0.95);
+      if (world.glow[texel] && planetLight[i] < 0.16) put(cell, MATERIAL.gold, 0.72);
+      else if (rim * 0.75 > light) put(cell, MATERIAL.rim, rim * 0.75);
+      else put(cell, world.tone[texel], light * 0.95);
+    }
+  }
+
+  /** Flames licking outwards from a star. */
+  function drawCorona() {
+    if (burn < 0.02) return;
+    for (const { cell, angle, out } of corona) {
+      const fade = (1 - out / 0.62) ** 2.6;
+      const lick = noise(angle * 26, out * 6 - time * 0.8, 26);
+      const heat = fade * (0.25 + lick * 0.95) * burn;
+      if (heat < 0.1) continue;
+      put(cell, heat > 0.55 ? MATERIAL.gold : heat > 0.25 ? MATERIAL.ember : MATERIAL.rust, heat);
     }
   }
 
@@ -332,7 +406,8 @@ export function createAsciiScene(
       const grain = hash(around, speck.ring);
       const lane = hash(speck.ring, 5);
       if (grain > 0.16 + lane * 0.5) continue;
-      put(speck.cell, MATERIAL.dust, speck.light * (0.3 + grain));
+      const light = speck.light + (0.6 - speck.light) * burn;
+      put(speck.cell, MATERIAL.dust, light * (0.3 + grain));
     }
   }
 
@@ -357,7 +432,8 @@ export function createAsciiScene(
       const midX = outX * reach + AXIS[0] * lift;
       const midY = outY * reach + AXIS[1] * lift;
       const midZ = outZ * reach + AXIS[2] * lift;
-      const sun = sunlight(midX, midY, midZ);
+      const shaded = sunlight(midX, midY, midZ);
+      const sun = shaded + (1 - shaded) * burn;
       const isHead = at < 0.72;
 
       for (const { cos, sin, turn } of around) {
@@ -384,6 +460,11 @@ export function createAsciiScene(
         // Mirror-like glint where the normal sits halfway between light and viewer.
         const half = (facing + nz) / 1.789;
         light += clamp(half) ** 22 * 0.35;
+        if (burn > 0) {
+          // Lit from the star inside the ring: the near side falls into silhouette.
+          const inward = -(nx * x + ny * y + nz * z) / Math.sqrt(x * x + y * y + z * z);
+          light += (0.2 + clamp(inward + 0.25) * 0.9 - light) * burn;
+        }
 
         // Overlapping diamond scales, darkest along their edges.
         const along = at / 0.13;
@@ -461,18 +542,48 @@ export function createAsciiScene(
     cells.fill(0);
     depth.set(planetDepth);
     drawStars();
+    drawCorona();
     drawPlanet();
     drawDust();
     drawSerpent();
     paint();
   }
 
+  /** Bakes the world we're heading for, then the other sections' worlds ahead of time. */
+  function prepare() {
+    const isRaw = (world: World) => mapOf(world).rows < MAP_H;
+    const raw = isRaw(goal) ? goal : Object.values(SECTION_WORLD).find(isRaw);
+    if (raw) bake(raw, mapOf(raw), BAKE_MS);
+  }
+
+  function travel(dt: number) {
+    if (!next) {
+      const target = mapOf(goal);
+      if (target === map || target.rows < MAP_H) return;
+      next = target;
+    }
+    progress += dt / TRAVEL_SECONDS;
+    const from = map.burning ? 1 : 0;
+    burn = from + ((next.burning ? 1 : 0) - from) * clamp(progress);
+    if (progress < 1) return;
+    map = next;
+    next = null;
+    progress = 0;
+  }
+
+  const stopListening = onTravel((world) => {
+    goal = world;
+  });
+
   function tick(now: number) {
     frame = requestAnimationFrame(tick);
     const elapsed = now - last;
     if (elapsed < FRAME_MS - 2) return;
     last = now;
-    time += Math.min(elapsed, 100) / 1000; // no jump after the tab was hidden
+    const dt = Math.min(elapsed, 100) / 1000; // no jump after the tab was hidden
+    time += dt;
+    prepare();
+    travel(dt);
     render();
   }
 
@@ -514,6 +625,7 @@ export function createAsciiScene(
     destroy() {
       destroyed = true;
       stop();
+      stopListening();
       resizeObserver.disconnect();
       visibility.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);

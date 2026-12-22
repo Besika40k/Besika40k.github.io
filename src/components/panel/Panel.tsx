@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { projects } from '@/data/projects';
 import type { ProjectFilter } from '@/data/types';
 import { shownAchievements } from '@/data/achievements';
 import { useI18n } from '@/i18n/context';
 import type { StringKey } from '@/i18n/strings';
 import { scrollToId, useMediaQuery } from '@/hooks/useMediaQuery';
 import { useScrollSpy } from '@/hooks/useScrollSpy';
+import { SECTION_WORLD, categoryWorld, projectWorld, travelTo } from '@/scene/worlds';
 import { AchievementsSection } from './AchievementsSection';
 import { JourneySection } from './JourneySection';
 import { ProjectsSection } from './ProjectsSection';
@@ -27,6 +29,8 @@ interface PanelProps {
   onFilterChange: (filter: ProjectFilter) => void;
   openProject: string | null;
   onToggleProject: (id: string) => void;
+  /** Jump to a project's card and open it. */
+  onOpenProject: (id: string) => void;
 }
 
 export function Panel(props: PanelProps) {
@@ -35,6 +39,15 @@ export function Panel(props: PanelProps) {
   // On wide screens the panel scrolls on its own; on narrow ones the page does.
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
   const active = useScrollSpy(sectionIds, wide ? scroller : null, !wide || scroller !== null);
+
+  // The scene travels along: each section has a world, and so do categories and projects.
+  const { filter, openProject } = props;
+  useEffect(() => {
+    const project = projects.find((p) => p.id === openProject);
+    if (active !== 'projects') travelTo(SECTION_WORLD[active]);
+    else if (project) travelTo(projectWorld(project));
+    else travelTo(filter === 'all' ? SECTION_WORLD.projects : categoryWorld(filter));
+  }, [active, filter, openProject]);
 
   return (
     <main className={s.panel}>
@@ -65,7 +78,7 @@ export function Panel(props: PanelProps) {
             openId={props.openProject}
             onToggle={props.onToggleProject}
           />
-          <SkillsSection />
+          <SkillsSection onOpenProject={props.onOpenProject} />
           {hasAchievements && <AchievementsSection />}
           <footer className={s.footer}>
             <p>{t('footer')}</p>

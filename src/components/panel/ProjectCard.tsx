@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowUpRight, Lock } from 'lucide-react';
 import type { Project } from '@/data/types';
 import { useI18n } from '@/i18n/context';
 import { projectCategories } from '@/data/projects';
+import { ProjectPlanet } from './ProjectPlanet';
 import s from './ProjectCard.module.scss';
 
 interface ProjectCardProps {
@@ -17,11 +19,22 @@ const categoryLabel = (id: Project['category']) =>
 export function ProjectCard({ project, open, onToggle }: ProjectCardProps) {
   const { t, l } = useI18n();
   const hasDetails = Boolean(project.overview || project.role || project.highlights?.length);
+  const [near, setNear] = useState(false);
   const detailsId = `project-${project.id}-details`;
 
   return (
-    <article id={`project-${project.id}`} className={s.card} data-open={open || undefined}>
-      {project.image && <img className={s.image} src={project.image} alt="" loading="lazy" />}
+    <article
+      id={`project-${project.id}`}
+      className={s.card}
+      data-open={open || undefined}
+      onPointerEnter={() => setNear(true)}
+      onPointerLeave={() => setNear(false)}
+    >
+      {project.image ? (
+        <img className={s.image} src={project.image} alt="" loading="lazy" />
+      ) : (
+        <ProjectPlanet project={project} spinning={near || open} />
+      )}
 
       <header className={s.header}>
         <p className={s.eyebrow}>

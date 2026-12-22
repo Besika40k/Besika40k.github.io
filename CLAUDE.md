@@ -22,6 +22,8 @@ Portfolio site for Besik Meskhia ("Jormungandr"). Vite + React 19 + TypeScript +
 - Cards are square ruled frames: `card`, `corner-ticks` and `frame-title` (title set into the top border). No border radius.
 - Fonts: JetBrains Mono for everything, Noto Sans Georgian as the Georgian fallback, Noto Sans Runic for runes.
 - Scene (`src/scene/`): `renderer.ts` draws the planet, serpent ring and stars on one character grid and repaints only changed cells; `AsciiScene.tsx` places the planet so the layout leaves it visible. Keep the scene lazy-loaded and on its own layer, and re-check scroll speed after touching it.
+- Worlds: `surfaces.ts` defines planet surfaces by kind (giant, living, star, rock, ice); `worlds.ts` maps sections, categories and projects to them. `Panel.tsx` calls `travelTo()` and the scene dissolves to the new world. Surfaces are baked a few ms per frame; never bake one in a single go, it stalls scrolling.
+- Small canvases in the panel share glyph atlases (`sharedAtlas.ts`): project planets (`smallPlanet.ts`, shown when a project has no `image`) and the timeline serpent (`spine.ts`), which repaints only the rows its head moved through.
 - `src/scene/rasterize.ts` turns any drawing into characters: section titles (`AsciiTitle`) and the avatar (`AsciiSerpent`).
 - Artwork: the logo, avatar and icon use the owner's traced serpent (`src/assets/serpent.svg`). The scene's serpent is computed, not drawn. Don't draw new serpent or logo art; the owner rejected hand-drawn, cartoonish versions.
 - Motion: interface animations ignore `prefers-reduced-motion` on purpose (owner's call, `MotionConfig reducedMotion="never"`). Automatic, non-interactive motion (avatar entrance spin) and smooth scrolling still honour it. The scene always moves.
